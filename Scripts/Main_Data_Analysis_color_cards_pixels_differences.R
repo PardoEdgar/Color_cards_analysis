@@ -477,6 +477,7 @@ plot(model_res)
 
 ##########################################################
 #Verifying function data pixel extraction from color cards in orhomosaics using estracted marker positions as proxy of pixel position in linear images
+
 library(tidyverse)
 library(dplyr)
 library(gridExtra)
@@ -491,41 +492,6 @@ data_test <- data_test |>  mutate(Grey_patch = factor(Grey_patch, levels = c("G1
 data_test$R <- data_test$R / 65535
 data_test$G <- data_test$G / 65535
 data_test$B <- data_test$B / 65535
-
-plot1 <- ggplot(data_test, aes(x= Grey_patch, y= R, color = Grey_patch)) + 
-  geom_boxplot() +
-  geom_point() + 
-  facet_grid(cols = vars(Filename)) +
-  theme_classic() + 
-  labs(title= "Pixel extraction using verified GUI with manual selection in linear images", x = "Grey Patch", y = "R intensity (0,1)") +
-  theme(legend.position = "top")
-
-ggplot(data_test, aes(x= R, color = Grey_patch)) + 
-  geom_density() + 
-  facet_grid(cols = vars(Filename)) +
-  theme_classic()
-
-data_orthos <- read_csv("C:/Users/jandr/Downloads/Photos_names_Portobelo_Lab.csv")|> dplyr::mutate(Source = "Orthomosaic")
-colnames(data_orthos)
-data_orthos <- data_orthos |> 
-  dplyr::filter(!data_orthos$marker %in% c("G0","G5")) |> 
-  mutate(Grey_patch = factor(marker, levels = c("G1","G2","G3","G4")))
-data_orthos$R <- data_orthos$R / 65535
-data_orthos$G <- data_orthos$G / 65535
-data_orthos$B <- data_orthos$B / 65535
-plot2 <-  ggplot(data_orthos, aes(x=marker , y= R, color = marker)) + 
-  geom_boxplot()+ geom_point() + 
-  facet_grid(cols = vars(names)) + 
-  theme_classic()   + 
-  labs(title= "Pixel extraction using markers positions from orthomosaics to linear images", x = "Grey Patch", y = "R intensity (0,1)") +
-  theme(legend.position = "top")
-
-ggplot(data_orthos, aes(x= R, color = marker)) + 
-  geom_density() +
-  facet_grid(rows = vars(names))+ 
-  theme_classic()
-
-grid.arrange(plot1, plot2, ncol=2) 
 
 #Data_test
 lm_GUI <- glmmTMB(log(R) ~ Grey_patch + (1|Filename/Grey_patch), dispformula = ~Grey_patch + Filename, data= data_test, family = gaussian())
@@ -583,27 +549,32 @@ ggplot() +
 
 ###############################################################################
 
-data_test <- read_csv("C:/Users/jandr/Downloads/Data_pixels_test_pixel_selector.csv") |> dplyr::mutate(Source = "GUI")
+data_test <- read_csv("C:/Users/jandr/Downloads/Data_pixels_test_pixel_selector.csv") |> dplyr::mutate(Source = "Custom-built interface")
 colnames(data_test)
 data_test <- data_test |> dplyr::filter(!data_test$Grey_patch %in% c("G0","G5")) |> mutate(Grey_patch = factor(Grey_patch, levels = c("G1","G2","G3","G4"))) 
+data_test$R <- data_test$R / 65535
+data_test$G <- data_test$G / 65535
+data_test$B <- data_test$B / 65535
 
-data_orthos <- read_csv("C:/Users/jandr/Downloads/Photos_names_Portobelo_Lab.csv")|> dplyr::mutate(Source = "Orthomosaic")
+data_orthos <- read_csv("C:/Users/jandr/Downloads/Photos_names_Portobelo_Lab.csv")|> dplyr::mutate(Source = "Agisoft Project")
 colnames(data_orthos)
 data_orthos <- data_orthos |> dplyr::filter(!data_orthos$marker %in% c("G0","G5")) |> mutate(Grey_patch = factor(marker, levels = c("G1","G2","G3","G4")))
+data_orthos$R <- data_orthos$R / 65535
+data_orthos$G <- data_orthos$G / 65535
+data_orthos$B <- data_orthos$B / 65535
 
 data <- bind_rows(
   data_test   |> transmute(Source, image = Filename, Grey_patch, R),
   data_orthos |> transmute(Source, image = names,    Grey_patch, R))
-
+data <- data |> mutate(image = factor(image), Source = factor(Source))
 
 ggplot(data, aes(x= R, y= Grey_patch, group = interaction(Grey_patch,Source), color = Grey_patch)) +
-  geom_boxplot(aes(linetype = Source),position = position_dodge(0.8), width = 0.7, size=0.7)+
+  geom_boxplot(aes(linetype = Source),position = position_dodge(0.8), width = 0.7, size=0.4)+
   geom_point(position = position_jitterdodge(dodge.width = 0.8), size= 0.2) + facet_wrap(~image, ncol=2)+ theme_classic() + 
   labs(title= "Pixel extraction using verified GUI with manual selection in linear images", y = "Grey Patch", x= "R intensity") +
-  theme(legend.position = "top")
+  theme(legend.position = "top") 
 
 model_1 <- glmmTMB(log(R) ~ Source * Grey_patch + (1 | image/Grey_patch),dispformula = ~ Grey_patch + image, data = data, family = gaussian())
-model_2 <- glmmTMB(log(R) ~ Source * Grey_patch + (1 | image/Grey_patch),dispformula = ~ Grey_patch * image, data = data, family = gaussian())
 
 res_model <- simulateResiduals(model_1, n = 2000)
 plot(res_model)
@@ -611,7 +582,6 @@ testCategorical(res_model, data$Source)
 testCategorical(res_model, data$image)
 testCategorical(res_model, data$Grey_patch)
 
-anova(model_1, model_2)
 
 emm <- emmeans(model_1, ~ Source | Grey_patch, type = "response")
 Comparison <-contrast(emm, "revpairwise", , adjust = "bonferroni") 
@@ -620,9 +590,9 @@ summary(Comparison, infer = TRUE)
 emm <- as.data.frame(emm)
 
 ggplot(emm, aes(x = Grey_patch, y= response, linetype  = Source)) + 
-  geom_point(position = position_dodge(1)) +  
-  geom_errorbar(aes(ymin = asymp.LCL, ymax = asymp.UCL),position = position_dodge(1))+
-  theme_classic()
+  geom_point(position = position_dodge(0.6)) +  
+  geom_errorbar(aes(ymin = asymp.LCL, ymax = asymp.UCL),position = position_dodge(0.6), width = 0.5)+
+  theme_classic() + theme(legend.position = "top")
 
 Comparison_data <- as.data.frame(
   summary(Comparison, infer = TRUE)
@@ -633,9 +603,150 @@ ggplot(Comparison_data,aes(x = Grey_patch, y = ratio)) +
   geom_point(size = 2) +
   geom_errorbar(aes(ymin = asymp.LCL, ymax = asymp.UCL),width = 0.15) +
   theme_classic() +
-  labs(x = "Grey patch",y = "Orthomosaic / GUI")
+  labs(x = "Grey patch",y = "Agisoft Project / Custom-built interface")
 
 ggplot(data_test, aes(x=x, y=y, color= Filename)) + geom_point(size= 0.6) + theme_classic()
 
 ggplot(data_orthos, aes(x=X_ran_location_pixel, y=y_ran_location_pixel, color= names)) +
   geom_point(size= 0.6) + theme_classic()
+
+##############################################################
+#MogoMogo 2026 visualization
+library(tidyverse)
+library(dplyr)
+library(gridExtra)
+library(glmmTMB)
+library(DHARMa)
+library(emmeans)
+
+data_test <- read_csv("C:/Users/jandr/Downloads/Photos_names_MogoMogo_0to25.csv")
+data_test$Grey_patch <- as.character(data_test$marker)
+colnames(data_test)
+data_test <- data_test |>
+  dplyr::filter(!data_test$Grey_patch %in% c("G0","G5")) |>
+  mutate(Grey_patch = factor(Grey_patch, levels = c("G1","G2","G3","G4"))) 
+data_test <- data_test |>
+  mutate(names = factor(names), Card_ID = factor(Card_ID) )
+data_test <-data_test |>  dplyr::filter(!Card_ID =="Card_07")
+data_test$R <- data_test$R/65535
+data_test$B <- data_test$B/65535
+data_test$G<- data_test$G/65535
+data_test_long <- data_test |> pivot_longer(cols = c(R,G,B), names_to = "Channel", values_to = "Intensity")
+data_test_long$Channel <- factor(data_test_long$Channel, levels = c("R","G","B"))
+background <- data.frame(Channel = factor(c("R", "G", "B"), levels = c("R", "G", "B")))
+grises <- c("grey70", "grey50", "grey30", "grey10")
+ggplot(data_test_long, aes(x= Grey_patch, y= Intensity, color = Grey_patch)) +
+  geom_rect(data = background, aes(fill = Channel),alpha = 0.1,
+            xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf,
+            inherit.aes = FALSE) +
+  scale_fill_manual(values = c("darkred","darkgreen","darkblue"))+
+  scale_color_manual(values = grises)+
+  geom_boxplot(width = 0.5,size=0.5) +
+  geom_point(alpha = 0.5,size= 0.5) + 
+  facet_grid(cols=vars(Card_ID), rows=vars(Channel)) + 
+  coord_cartesian(ylim = c(0,1))+
+  theme_classic()+
+  labs(title= "Pixel extraction using verified GUI with manual selection in linear images", x = "Grey Patch", y = "G intensity (0,1)") +
+  theme(legend.position = "none", axis.text.x  = element_text(angle= 90)) 
+
+
+ggplot(data_test_long, aes(x= minutes, y = Intensity,color = Grey_patch)) +
+  geom_rect(data = background, aes(fill = Channel),alpha = 0.1,
+            xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf,
+            inherit.aes = FALSE) +
+  scale_fill_manual(values = c("darkred","darkgreen","darkblue"))+
+  geom_point(size=0.8)+
+  geom_smooth(aes(linetype = Grey_patch, color = Grey_patch)) + 
+  scale_color_manual(values=grises)+
+  facet_grid(rows=vars(Channel))+
+  theme_classic() +
+  theme(legend.position = "none") +
+  labs(x = "Minutes", y = "R intensity (0,1)") 
+
+#Data_test_R
+lm_orthos_R_1 <- glmmTMB(log(R) ~ Grey_patch +  (1 | Card_ID/Grey_patch),data= data_test, family = gaussian())
+
+AIC(lm_orthos_R_1)
+
+summary(lm_orthos_R_1)
+
+qqnorm(resid(lm_orthos_R_1))
+qqline(resid(lm_orthos_R_1))
+
+res_R <-simulateResiduals(lm_orthos_R_1, n=500)
+plot(res_R)
+
+testCategorical(res_R, data_test$Grey_patch)
+testCategorical(res_R, data_test$Card_ID)
+testCategorical(res_R, data_test$names)
+testCategorical(res_R, data_test$minutes)
+
+predict <- predict(lm_orthos_R_1, newdata = data.frame(Grey_patch = c("G1", "G2", "G3", "G4")), re.form = ~0, se.fit=TRUE)
+
+data_R <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
+  mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
+  mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
+  mutate(Channel = "R" )
+
+#Data_test_B
+lm_orthos_B <- glmmTMB(log(B) ~ Grey_patch + (1|Card_ID/Grey_patch), data= data_test, family = gaussian())
+
+summary(lm_orthos_B)
+
+qqnorm(resid(lm_orthos_B))
+qqline(resid(lm_orthos_B))
+
+res_B <-simulateResiduals(lm_orthos_B, n=500)
+plot(res_B)
+
+testCategorical(res_B, data_test$Grey_patch)
+testCategorical(res_B, data_test$names)
+testCategorical(res_B, data_test$minutes)
+
+predict <- predict(lm_orthos_B, newdata = data.frame(Grey_patch = c("G1", "G2", "G3", "G4")), re.form = ~0, se.fit=TRUE)
+
+data_B <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
+  mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
+  mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
+  mutate(Channel = "B" )
+
+#Data_test_G
+lm_orthos_G <- glmmTMB(log(G) ~ Grey_patch + (1|Card_ID/Grey_patch), data= data_test, family = gaussian())
+
+summary(lm_orthos_G)
+
+qqnorm(resid(lm_orthos_G))
+qqline(resid(lm_orthos_G))
+
+res_G <-simulateResiduals(lm_orthos_G, n=500)
+plot(res_G)
+
+testCategorical(res_G, data_test$Grey_patch)
+testCategorical(res_G, data_test$names)
+testCategorical(res_G, data_test$minutes)
+
+predict <- predict(lm_orthos_G, newdata = data.frame(Grey_patch = c("G1", "G2", "G3", "G4")), re.form = ~0, se.fit=TRUE)
+
+data_G <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
+  mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
+                       mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
+                       mutate(Channel = "G" )
+
+data <- bind_rows(data_R, data_G, data_B)
+data$Channel <- factor(data$Channel, levels = c("R","G","B"))
+ggplot(data, aes(x = Grey_patch,y= pred,color = Channel, group = interaction(Channel, Grey_patch))) +
+  geom_point(position = position_dodge(0.4), size= 1)+
+  theme_classic() + 
+  geom_errorbar(aes(ymin = CImin, ymax= CImax ),position = position_dodge(0.4), width = 0.2)+
+  scale_color_manual(values = c("darkred","darkgreen","darkblue")) + labs(x = "Grey patch",y="Predicted mean")
+
+
+ggplot(data, aes(x = Grey_patch,y= pred_div,color = Channel)) +
+  geom_point(position = position_dodge(0.4), size= 1)+
+  theme_classic() + 
+  scale_color_manual(values = c("darkred","darkgreen","darkblue"))
+
+#Repetir para 3 fechas MogoMogo (2022 agosto; 2023 Marzo; 2023 agosto) 
+#Identificar 3 colonias (Pixeles en menor radio) para 3 fechas mismas colonias. 
+
+
