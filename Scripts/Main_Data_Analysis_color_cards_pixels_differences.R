@@ -708,7 +708,7 @@ testCategorical(res_B, data_test$minutes)
 predict <- predict(lm_orthos_B, newdata = data.frame(Grey_patch = c("G1", "G2", "G3", "G4")), re.form = ~0, se.fit=TRUE)
 
 data_B <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
-  mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
+  mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96 * SE )) |> 
   mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
   mutate(Channel = "B" )
 
@@ -750,5 +750,19 @@ ggplot(data, aes(x = Grey_patch,y= pred_div,color = Channel)) +
 
 #Repetir para 3 fechas MogoMogo (2022 agosto; 2023 Marzo; 2023 agosto) 
 #Identificar 3 colonias (Pixeles en menor radio) para 3 fechas mismas colonias. 
+
+data <-  data |>  select(c("pred", "Channel", "Grey_patch"))
+factor_data <- pivot_wider(data, names_from = Channel, values_from = pred)
+factor <- data.frame(
+  Grey_patch = factor_data$Grey_patch,
+  CfR = factor_data$G / factor_data$R,
+  CfG = factor_data$G / factor_data$G,
+  CfB = factor_data$G / factor_data$B
+)
+factors <- data.frame(
+  CfR = mean(factor$CfR),
+  CfG = mean(factor$CfG),
+  CfB = mean(factor$CfB)
+)
 
 
