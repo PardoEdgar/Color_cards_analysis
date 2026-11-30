@@ -25,7 +25,7 @@ if __name__ == "__main__":
     Tk().withdraw()
     folder = filedialog.askdirectory(initialdir=WORKING_DIR, title="Choose directory")
     folder = Path(folder)
-    out_folder = folder.parent / "TIFF_RGBFC"
+    out_folder = folder.parent / "TIFF_rgbFC"
     os.makedirs(out_folder, exist_ok=True)
     for file in folder.iterdir():
         output_path = os.path.join(out_folder, file)
