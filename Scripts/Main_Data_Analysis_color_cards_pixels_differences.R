@@ -476,6 +476,7 @@ plot(model_res)
 
 
 ##########################################################
+#Extracted data with 25 pixels with -20,20 radius
 #Verifying function data pixel extraction from color cards in orhomosaics using estracted marker positions as proxy of pixel position in linear images
 
 library(tidyverse)
@@ -611,6 +612,7 @@ ggplot(data_orthos, aes(x=X_ran_location_pixel, y=y_ran_location_pixel, color= n
   geom_point(size= 0.6) + theme_classic()
 
 ##############################################################
+#Extracted data with 50 pixels with -40,40 radius
 #MogoMogo 2026 visualization
 library(tidyverse)
 library(dplyr)
