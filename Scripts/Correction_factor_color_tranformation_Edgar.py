@@ -6,9 +6,9 @@ from pathlib import Path
 
 WORKING_DIR = r"C:\Users"
 
-CFR = 0.0833
+CFR = 1.41703
 CFG = 1
-CFB = 0.121
+CFB = 0.7826608
 
 
 def transform_images(file):
@@ -18,7 +18,7 @@ def transform_images(file):
     image[:, :, 0] *= CFR
     image[:, :, 1] *= CFG
     image[:, :, 2] *= CFB
-    return image.astype(dtype)
+    return np.rint(image).astype(dtype)
 
 
 if __name__ == "__main__":
