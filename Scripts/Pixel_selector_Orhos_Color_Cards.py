@@ -20,7 +20,7 @@ def extract_images_name():
     Photos_names = []
     for chunk in chunks:
         split = chunk.label.split("_")
-        site_name, Month, Transect = split[0], split[2], split[4]
+        site_name, Month, Year, Transect = split[0], split[2], split[3], split[4]
         markers = chunk.markers
         camera_times = []
         for camera in chunk.cameras:
@@ -44,6 +44,7 @@ def extract_images_name():
                         Photos_names.append(
                             {
                                 "Month": Month,
+                                "Year":Year,
                                 "Card_ID": marker.group.label,
                                 "site_name": site_name,
                                 "Transect": Transect,
@@ -59,7 +60,7 @@ def extract_images_name():
                             }
                         )
 
-    return pd.DataFrame(Photos_names), site_name, Transect
+    return pd.DataFrame(Photos_names), site_name, Transect, Month, Year
 
 
 def pixel_extraction(Photos_names):
@@ -97,20 +98,20 @@ def pixel_extraction(Photos_names):
     return pd.DataFrame(New_pixels)
 
 
-def create_data(New_pixels, site_name, Transect):
+def create_data(New_pixels, site_name, Transect,Month,Year):
     output_directory = Metashape.app.getExistingDirectory(
         "Select the output directory:", "C:/"
     )
     output_path_photo_name = os.path.join(
-        output_directory, f"Photos_names_{site_name}_{Transect}.csv"
+        output_directory, f"RGB_pixels_{site_name}_{year}_{month}_{Transect}.csv"
     )
     New_pixels.to_csv(output_path_photo_name, index=False)
 
 
 def main():
-    Photos_names, site_name, Transect = extract_images_name()
+    Photos_names, site_name, Transect, Month, Year = extract_images_name()
     New_pixels = pixel_extraction(Photos_names)
-    create_data(New_pixels, site_name, Transect)
+    create_data(New_pixels, site_name, Transect, Month, Year)
 
 
 main()
