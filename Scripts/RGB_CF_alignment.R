@@ -75,11 +75,11 @@ factor <- data.frame(
   CfG = factor_data$G / factor_data$G,
   CfB = factor_data$G / factor_data$B
 )
-name <- paste("factors_data", month, year, sep="_")
+name <- paste("factors_data_RGB_alignment", month, year, sep="_")
 assign(name, data.frame(
   CfR = mean(factor$CfR),
   CfG = mean(factor$CfG),
   CfB = mean(factor$CfB)
 ) |> mutate(Date = paste(month, year)))
 
-write.csv(name, file = csv_metadata$file_path, row.names = FALSE)
+write.csv(get(name), file = csv_metadata$file_path, row.names = FALSE)
