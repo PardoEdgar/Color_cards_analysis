@@ -28,8 +28,8 @@ csv_RGB_pixels_color_cards <- csv_RGB_pixels_color_cards |>  mutate(across(c(R,G
 dates <- csv_RGB_pixels_color_cards |>  distinct(Month, Year) |> mutate(date =paste(Month, Year)) |>  pull(date)
 dates
 #Change data to extract correction factors
-month <- "March"
-year <- 2023
+month <- "January"
+year <- 2024
 data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
 
 data_long <- data |> pivot_longer(cols = c(R,G,B), names_to = "Channel", values_to = "Intensity")
@@ -51,7 +51,7 @@ ggplot(data_long, aes(x= Grey_patch, y= Intensity, color = Grey_patch)) +
   theme(legend.position = "none", axis.text.x  = element_text(angle= 90)) 
 
 #Remove rare data
-data <- data |>  dplyr::filter(!Card_ID =="Card_05")
+#data <- data |>  dplyr::filter(!Card_ID =="Card_05")
 
 res <- list()
    
@@ -63,11 +63,12 @@ res <- list()
       res[[paste0("data",ch, sep="_")]] <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
           mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
           mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
-          mutate(Channel = ch ) 
+          mutate(Channel = ch ) |> mutate(Date = paste(month, year))
       } 
 data <- bind_rows(res)
 
 data <-  data |>  select(c("pred", "Channel", "Grey_patch"))
+
 factor_data <- pivot_wider(data, names_from = Channel, values_from = pred)
 factor <- data.frame(
   Grey_patch = factor_data$Grey_patch,
@@ -75,11 +76,12 @@ factor <- data.frame(
   CfG = factor_data$G / factor_data$G,
   CfB = factor_data$G / factor_data$B
 )
-name <- paste("factors_data_RGB_alignment", month, year, sep="_")
-assign(name, data.frame(
+name <- paste("FC_RGB_alignment", month, year, sep="_")
+out_df  <-  data.frame(
   CfR = mean(factor$CfR),
   CfG = mean(factor$CfG),
   CfB = mean(factor$CfB)
-) |> mutate(Date = paste(month, year)))
+) |> mutate(Date = paste(month, year))
 
-write.csv(get(name), file = csv_metadata$file_path, row.names = FALSE)
+out_path <- file.path(csv_data$file_parent, paste0(name, ".csv"))
+write.csv(out_df, file = out_path, row.names = FALSE)
