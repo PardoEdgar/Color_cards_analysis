@@ -21,7 +21,6 @@ def extract_images_name():
     for chunk in chunks:
         split = chunk.label.split("_")
         site_name, Month, Year, Transect = split[0], split[2], split[3], split[4]
-        markers = chunk.markers
         camera_times = []
         for camera in chunk.cameras:
             camera_meta = camera.photo.imageMeta()
@@ -30,35 +29,51 @@ def extract_images_name():
             if time_str:
                 camera_times.append(datetime.strptime(time_str, "%Y:%m:%d %H:%M:%S"))
         first_photo_time = min(camera_times)
-        for marker in markers:
-            if re.fullmatch(r"G\d", marker.label) is not None:
+       
+        grey_patches = ["G0","G1","G2","G3","G4","G5"]
+        cards = {}
+        for m in chunk.markers:
+            if (m.group and re.fullmatch(r"Card_\d+", m.group.label)
+                    and re.fullmatch(r"point \d+", m.label)):
+                cards.setdefault(m.group.label, []).append(m)
+
+        for card_id, markers in cards.items():
+            if len(markers) != 6:
+                print(f"{chunk.label} {card_id}: tiene {len(markers)} markers (se esperaban 5), se omite")
+                continue
+
+            # Menor point x -> G0, siguiente -> G1, ...
+            markers.sort(key=lambda m: int(m.label.split()[1]))
+            patch_by_marker = dict(zip(markers, grey_patches))
+
+            for marker, patch in patch_by_marker.items():
                 for cam, proj in marker.projections.items():
-                    if cam.enabled:
-                        cam_path = Path(cam.photo.path)
-                        camera_meta = cam.photo.imageMeta()
-                        time_str = camera_meta["Exif/DateTimeOriginal"]
-                        camera_time = datetime.strptime(time_str, "%Y:%m:%d %H:%M:%S")
-                        Hour = camera_time.hour
-                        minutes_noncorrected = camera_time.minute
-                        minutes = (camera_time - first_photo_time).total_seconds() / 60
-                        Photos_names.append(
-                            {
-                                "Month": Month,
-                                "Year":Year,
-                                "Card_ID": marker.group.label,
-                                "site_name": site_name,
-                                "Transect": Transect,
-                                "names": cam.label,
-                                "marker": marker.label,
-                                "X_location_pixel": proj.coord.x,
-                                "Y_location_pixel": proj.coord.y,
-                                "cam_path": cam_path,
-                                "camera_time": camera_time,
-                                "Hour": Hour,
-                                "Minutes_noncorrected": minutes_noncorrected,
-                                "minutes": minutes,
-                            }
-                        )
+                        if cam.enabled:
+                                cam_path = Path(cam.photo.path)
+                                camera_meta = cam.photo.imageMeta()
+                                time_str = camera_meta["Exif/DateTimeOriginal"]
+                                camera_time = datetime.strptime(time_str, "%Y:%m:%d %H:%M:%S")
+                                Hour = camera_time.hour
+                                minutes_noncorrected = camera_time.minute
+                                minutes = (camera_time - first_photo_time).total_seconds() / 60
+                                Photos_names.append(
+                                    {
+                                        "Month": Month,
+                                        "Year":Year,
+                                        "Card_ID": marker.group.label,
+                                        "site_name": site_name,
+                                        "Transect": Transect,
+                                        "names": cam.label,
+                                        "marker": patch,
+                                        "X_location_pixel": proj.coord.x,
+                                        "Y_location_pixel": proj.coord.y,
+                                        "cam_path": cam_path,
+                                        "camera_time": camera_time,
+                                        "Hour": Hour,
+                                        "Minutes_noncorrected": minutes_noncorrected,
+                                        "minutes": minutes,
+                                    }
+                                )
 
     return pd.DataFrame(Photos_names), site_name, Transect, Month, Year
 
@@ -67,6 +82,7 @@ def pixel_extraction(Photos_names):
     New_pixels = []
     for _, row in Photos_names.iterrows():
         path = Path(row["cam_path"])
+        #TIFF_rgbFC or TIFF
         path = path.parent.parent / Path("TIFF") / f"{path.stem}.tif"
         Grey_world_img = tifffile.imread(str(path))
         arr = np.array(Grey_world_img)
@@ -75,7 +91,7 @@ def pixel_extraction(Photos_names):
         center_Y = row["Y_location_pixel"]
         if not (0 <= center_X < Width and 0 <= center_Y < Height):
             continue
-        for _ in range(25:
+        for _ in range(50):
             dx = np.random.randint(-20, 20)
             dy = np.random.randint(-20, 20)
             nx = int(floor(center_X) + dx)
@@ -103,7 +119,7 @@ def create_data(New_pixels, site_name, Transect,Month,Year):
         "Select the output directory:", "C:/"
     )
     output_path_photo_name = os.path.join(
-        output_directory, f"RGB_pixels_{site_name}_{year}_{month}_{Transect}.csv"
+        output_directory, f"RGB_pixels_{site_name}_{Transect}_TIFF.csv"
     )
     New_pixels.to_csv(output_path_photo_name, index=False)
 
