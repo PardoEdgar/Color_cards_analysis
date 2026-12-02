@@ -102,4 +102,5 @@ factors_data_site_alignment<- factors_date |> group_by(Channel) |>
   summarise(Cf_aug2023_march2023 = mean(Cf_aug2023_march2023),
             Cf_aug2024_march2023 = mean(Cf_aug2024_march2023))
 
-write.csv(factors_data_site_alignment, file = csv_metadata$file_path, row.names = FALSE)
+out_path <- file.path(csv_data$file_parent, paste("FC_site_alignment", ".csv"))
+write.csv(factors_data_site_alignment, file = out_path, row.names = FALSE)
