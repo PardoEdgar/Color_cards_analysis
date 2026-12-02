@@ -34,6 +34,7 @@ def process_raw_image_linear(raw, white_factor, correction_factors, output_color
         highlight_mode=rawpy.HighlightMode.Clip,
         gamma=(1, 1),
         output_bps=16,
+        exp_shift=3,
         user_flip=0,
         demosaic_algorithm=rawpy.DemosaicAlgorithm.LINEAR,
         output_color=output_color,
