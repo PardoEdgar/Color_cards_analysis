@@ -91,9 +91,9 @@ def pixel_extraction(Photos_names):
         center_Y = row["Y_location_pixel"]
         if not (0 <= center_X < Width and 0 <= center_Y < Height):
             continue
-        for _ in range(20):
-            dx = np.random.randint(-5, 5)
-            dy = np.random.randint(-5, 5)
+        for _ in range(25):
+            dx = np.random.randint(-3, 3)
+            dy = np.random.randint(-3, 3)
             nx = int(floor(center_X) + dx)
             ny = int(floor(center_Y) + dy)
             # print(f"Image shape {arr.shape}")
