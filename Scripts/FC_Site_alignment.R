@@ -134,11 +134,13 @@ data <- bind_rows(get(name_1), get(name_2),get(name_3),get(name_4),get(name_5))
 background <- data.frame(Channel = factor(c("R", "G", "B"), levels = c("R", "G", "B")))
 grises <- c("grey70", "grey50", "grey30", "grey10")
 data$Channel <- factor(data$Channel, levels = c("R","G","B"))
+data$date <-factor(data$date , levels = c("August_2022","March_2023","August_2023","September_2023","January_2024"))
+
 ggplot(data, aes(x = Grey_patch,y= pred,color =  Channel, group = interaction(Grey_patch,date))) +
-  geom_point(position = position_dodge(0.4), size= 1)+
+  geom_point(position = position_dodge(0.6), size= 1)+
   theme_classic() + 
   facet_grid(cols=vars(Channel))+
-  geom_errorbar(aes(ymin = CImin, ymax= CImax ),position = position_dodge(0.4), width = 0.2)+
+  geom_errorbar(aes(ymin = CImin, ymax= CImax ),position = position_dodge(0.6), width = 0.4)+
   scale_color_manual(values = c("darkred","darkgreen","darkblue")) + labs(y="Predicted mean")
 
 data <-  data |>  select(c("pred", "Channel", "Grey_patch","date"))
