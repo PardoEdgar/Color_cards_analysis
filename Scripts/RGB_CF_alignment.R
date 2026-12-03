@@ -63,9 +63,19 @@ res <- list()
       res[[paste0("data",ch, sep="_")]] <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
           mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
           mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
-          mutate(Channel = ch ) |> mutate(Date = paste(month, year))
+          mutate(Channel = ch ) |> mutate(date = paste(month, year))
       } 
 data <- bind_rows(res)
+
+background <- data.frame(Channel = factor(c("R", "G", "B"), levels = c("R", "G", "B")))
+grises <- c("grey70", "grey50", "grey30", "grey10")
+data$Channel <- factor(data$Channel, levels = c("R","G","B"))
+ggplot(data, aes(x = Grey_patch,y= pred,color =  Channel, group = interaction(Grey_patch,date))) +
+  geom_point(position = position_dodge(0.4), size= 1)+
+  theme_classic() + 
+  facet_grid(cols=vars(Channel))+
+  geom_errorbar(aes(ymin = CImin, ymax= CImax ),position = position_dodge(0.4), width = 0.2)+
+  scale_color_manual(values = c("darkred","darkgreen","darkblue")) + labs(y="Predicted mean")
 
 data <-  data |>  select(c("pred", "Channel", "Grey_patch"))
 
