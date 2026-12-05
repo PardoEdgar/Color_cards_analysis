@@ -93,7 +93,7 @@ def pixel_extraction(Photos_names):
         if not (0 <= center_X < Width and 0 <= center_Y < Height):
             continue
             
-        seed = zlib.crc32(f"{row['names']}|{row['marker']}|{row['cam_path']}".encode())
+        seed = zlib.crc32(f"{row['names']}|{row['Colony_ID']}|{row['marker']}|{row['cam_path']}".encode())
         rng = np.random.default_rng(seed)
         
         for _ in range(25):
