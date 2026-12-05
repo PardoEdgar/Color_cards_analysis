@@ -97,8 +97,8 @@ def pixel_extraction(Photos_names):
         rng = np.random.default_rng(seed)
         
         for _ in range(25):
-            dx = int(rng.integers(-3, 3))
-            dy = int(rng.integers(-3, 3))
+            dx = int(rng.integers(-2, 3))
+            dy = int(rng.integers(-2, 3))
             nx = int(floor(center_X) + dx)
             ny = int(floor(center_Y) + dy)
             # print(f"Image shape {arr.shape}")
