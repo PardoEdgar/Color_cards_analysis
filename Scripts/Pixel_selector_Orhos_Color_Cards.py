@@ -11,6 +11,7 @@ import tkinter as tk
 import tifffile
 from pathlib import Path
 from datetime import datetime
+import zlib
 
 doc = Metashape.app.document
 chunks = doc.chunks
@@ -96,8 +97,8 @@ def pixel_extraction(Photos_names):
         rng = np.random.default_rng(seed)
         
         for _ in range(50):
-            dx = np.random.randint(-20, 20)
-            dy = np.random.randint(-20, 20)
+            dx = int(rng.integers(-20, 20))
+            dy = int(rng.integers(-20, 20))
             nx = int(floor(center_X) + dx)
             ny = int(floor(center_Y) + dy)
             # print(f"Image shape {arr.shape}")
@@ -134,7 +135,7 @@ def main():
     output_path_photo_name = os.path.join(
         output_directory, f"RGB_pixels_{site_name}_{Transect}_TIFF.csv"
     )
-    exists = os.path.exists(out)
+    exists = os.path.exists(output_path_photo_name)
     if exists:
         done = set(make_key(pd.read_csv(output_path_photo_name, usecols=KEY_COLS, dtype=str)))
         Photos_names = Photos_names[~make_key(Photos_names).isin(done)]
