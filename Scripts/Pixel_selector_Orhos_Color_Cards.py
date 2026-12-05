@@ -127,7 +127,7 @@ def make_key(df):
 
 
 def main():
-     Photos_names, site_name, Transect, Month, Year = extract_images_name()
+    Photos_names, site_name, Transect, Month, Year = extract_images_name()
      output_directory = Metashape.app.getExistingDirectory(
         "Select the output directory:", "C:/"
     )
