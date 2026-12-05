@@ -43,7 +43,6 @@ def extract_images_name():
                 print(f"{chunk.label} {card_id}: tiene {len(markers)} markers (se esperaban 5), se omite")
                 continue
 
-            # Menor point x -> G0, siguiente -> G1, ...
             markers.sort(key=lambda m: int(m.label.split()[1]))
             patch_by_marker = dict(zip(markers, grey_patches))
 
