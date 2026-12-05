@@ -121,9 +121,6 @@ KEY_COLS = ["site_name", "Month", "Year", "Transect"]
 
 def make_key(df):
     return df[KEY_COLS].astype(str).agg("_".join, axis=1)
-    
-
-   
 
 
 def main():
@@ -139,10 +136,10 @@ def main():
         done = set(make_key(pd.read_csv(output_path_photo_name, usecols=KEY_COLS, dtype=str)))
         Photos_names = Photos_names[~make_key(Photos_names).isin(done)]
     if Photos_names.empty:
-        print("No hay chunks nuevos. El CSV no se modificó.")
+        print("No new chunks. CSV was not modified.")
         return
     New_pixels = pixel_extraction(Photos_names)
     New_pixels.to_csv(output_path_photo_name, mode="a", header=not exists, index=False)
-    print(f"Se agregaron {len(New_pixels)} filas de {make_key(Photos_names).nunique()} chunk(s) nuevo(s).")
+    print(f"There were added pixels from new chunks")
 
 main()
