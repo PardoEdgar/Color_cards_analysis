@@ -136,7 +136,7 @@ def main():
     )
     exists = os.path.exists(out)
     if exists:
-        done = set(make_key(pd.read_csv(out, usecols=KEY_COLS, dtype=str)))
+        done = set(make_key(pd.read_csv(output_path_photo_name, usecols=KEY_COLS, dtype=str)))
         Photos_names = Photos_names[~make_key(Photos_names).isin(done)]
     if Photos_names.empty:
         print("No hay chunks nuevos. El CSV no se modificó.")
