@@ -1,3 +1,4 @@
+import zlib
 from math import floor
 import cv2
 from numpy import shape
@@ -91,9 +92,13 @@ def pixel_extraction(Photos_names):
         center_Y = row["Y_location_pixel"]
         if not (0 <= center_X < Width and 0 <= center_Y < Height):
             continue
+            
+        seed = zlib.crc32(f"{row['names']}|{row['marker']}|{row['cam_path']}".encode())
+        rng = np.random.default_rng(seed)
+        
         for _ in range(25):
-            dx = np.random.randint(-3, 3)
-            dy = np.random.randint(-3, 3)
+            dx = int(rng.integers(-3, 3))
+            dy = int(rng.integers(-3, 3))
             nx = int(floor(center_X) + dx)
             ny = int(floor(center_Y) + dy)
             # print(f"Image shape {arr.shape}")
@@ -113,21 +118,28 @@ def pixel_extraction(Photos_names):
 
     return pd.DataFrame(New_pixels)
 
+KEY_COLS = ["site_name", "Month", "Year", "Transect"]
 
-def create_data(New_pixels, site_name, Transect,Month,Year):
-    output_directory = Metashape.app.getExistingDirectory(
+def make_key(df):
+    return df[KEY_COLS].astype(str).agg("_".join, axis=1)
+
+def main():
+     Photos_names, site_name, Transect, Month, Year = extract_images_name()
+     output_directory = Metashape.app.getExistingDirectory(
         "Select the output directory:", "C:/"
     )
     output_path_photo_name = os.path.join(
-        output_directory, f"Colony_pixels_{site_name}_{Year}_{Month}_{Transect}_TIFF_site_rgbFC.csv"
+        output_directory, f"Colony_pixels_{site_name}_{Transect}_TIFF_site_rgbFC.csv"
     )
-    New_pixels.to_csv(output_path_photo_name, index=False)
-
-
-def main():
-    Photos_names, site_name, Transect, Month, Year = extract_images_name()
+    exists = os.path.exists(output_path_photo_name)
+    if exists:
+        done = set(make_key(pd.read_csv(output_path_photo_name, usecols=KEY_COLS, dtype=str)))
+        Photos_names = Photos_names[~make_key(Photos_names).isin(done)]
+    if Photos_names.empty:
+        print("No hay chunks nuevos. El CSV no se modificó.")
+        return
     New_pixels = pixel_extraction(Photos_names)
-    create_data(New_pixels, site_name, Transect, Month, Year)
-
+    New_pixels.to_csv(output_path_photo_name, mode="a", header=not exists, index=False)
+    print(f"Se agregaron {len(New_pixels)} filas de {make_key(Photos_names).nunique()} chunk(s) nuevo(s).")
 
 main()
