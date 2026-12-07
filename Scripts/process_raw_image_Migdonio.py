@@ -18,7 +18,7 @@ WRITE_JPG = True
 # exiftool copies the DNG metadata (EXIF, maker notes, XMP, ...) to every TIFF and JPG.
 # 'exiftool' works if it is on the PATH; otherwise give the full path,
 # for example r'F:/segmentationDataset/paralelizar_bayer/exiftool-13.52_64/exiftool.exe'.
-EXIFTOOL_PATH = 'exiftool'
+EXIFTOOL_PATH = 'F:/segmentationDataset/paralelizar_bayer/exiftool-13.52_64/exiftool.exe'
 
 def process_raw_image_linear(raw, white_factor, correction_factors, output_color = rawpy.ColorSpace.raw):
     rf = correction_factors
@@ -34,7 +34,6 @@ def process_raw_image_linear(raw, white_factor, correction_factors, output_color
         highlight_mode=rawpy.HighlightMode.Clip,
         gamma=(1, 1),
         output_bps=16,
-        exp_shift=3,
         user_flip=0,
         demosaic_algorithm=rawpy.DemosaicAlgorithm.LINEAR,
         output_color=output_color,
@@ -58,6 +57,7 @@ def process_raw_image_gamma(raw, clip_level, correction_factors):
                     highlight_mode=rawpy.HighlightMode.Clip,
                     gamma=(2.4, 12.92),
                     output_bps=8,
+                    exp_shift=3,
                     user_flip=0,
                     demosaic_algorithm=rawpy.DemosaicAlgorithm.AHD,
                     noise_thr=300,
@@ -76,14 +76,14 @@ def copy_metadata(dng_path, output_path):
 
 def process_photo(img_path, white_selected, high_val, f_R, f_G, f_B):
     rf = [f_R, f_G, f_B]
-    site_dir = img_path.parent.parent
+    date_dir = img_path.parent.parent
 
     # Each postprocess() needs its own rawpy.imread(): a used object keeps some settings.
     # TIFF: clipped at white_selected, as before.
     if WRITE_TIFF:
         with rawpy.imread(str(img_path)) as raw:
             linear_img = process_raw_image_linear(raw, white_selected, rf)
-        tiff_path = site_dir / "TIFF" / f"{img_path.stem}.tif"
+        tiff_path = date_dir / "TIFF" / f"{img_path.stem}.tif"
         tifffile.imwrite(tiff_path, linear_img)
         copy_metadata(img_path, tiff_path)
 
@@ -96,7 +96,7 @@ def process_photo(img_path, white_selected, high_val, f_R, f_G, f_B):
         jpg_clip = min(high_val, white_selected)
         with rawpy.imread(str(img_path)) as raw:
             gamma_img = process_raw_image_gamma(raw, jpg_clip, rf)
-        jpg_path = site_dir / "JPG" / f"{img_path.stem}.jpg"
+        jpg_path = date_dir / "JPG" / f"{img_path.stem}.jpg"
         Image.fromarray(gamma_img).save(jpg_path, quality = 95)
         copy_metadata(img_path, jpg_path)
 
@@ -105,39 +105,41 @@ def process_photo(img_path, white_selected, high_val, f_R, f_G, f_B):
 if __name__ == "__main__":
     __spec__ = None
     Tk().withdraw()
-    dng_dir = filedialog.askdirectory(initialdir = WORKING_DIR, title = "Choose the DNG folder")
-    if not dng_dir:
-        raise SystemExit("No folder chosen.")
-    dng_dir = Path(dng_dir)
-    site_dir = dng_dir.parent
+    Photos_dir = Path(filedialog.askdirectory(initialdir = WORKING_DIR, title = "Choose the Phots folder"))
+    for date in (p for p in Photos_dir.iterdir() if p.is_dir()):
+        for date_transect in (p for p in date.iterdir() if p.is_dir()):
+            dng_dir = date_transect / "DNG"
+            if not dng_dir.is_dir():
+                raise SystemExit("No folder with DNG found.")
+            date_dir = date_transect
 
-    # Check exiftool before processing anything.
-    try:
-        subprocess.run([EXIFTOOL_PATH, '-ver'], capture_output = True, check = True)
-    except (OSError, subprocess.CalledProcessError):
-        raise SystemExit(f"exiftool not found at '{EXIFTOOL_PATH}'. Set EXIFTOOL_PATH at the top of this script.")
+            # Check exiftool before processing anything.
+            try:
+                subprocess.run([EXIFTOOL_PATH, '-ver'], capture_output = True, check = True)
+            except (OSError, subprocess.CalledProcessError):
+                raise SystemExit(f"exiftool not found at '{EXIFTOOL_PATH}'. Set EXIFTOOL_PATH at the top of this script.")
 
-    # Only the photos listed in the CSV are processed.
-    factors = pd.read_csv(site_dir / "factors.csv")
-    # high_val is only needed for the JPGs, so an older factors.csv without it still works for TIFF-only runs.
-    required = {"img_name", "white_selected", "f_R", "f_G", "f_B"}
-    if WRITE_JPG:
-        required.add("high_val")
-    missing = required - set(factors.columns)
-    if missing:
-        raise SystemExit(f"factors.csv has no column {sorted(missing)}. high_val comes from compute_gw_factors.py.")
-    img_paths = [dng_dir / name for name in factors["img_name"]]
-    high_vals = factors["high_val"] if "high_val" in factors.columns else [None] * len(factors)
+            # Only the photos listed in the CSV are processed.
+            factors = pd.read_csv(date_dir / "factors.csv")
+            # high_val is only needed for the JPGs, so an older factors.csv without it still works for TIFF-only runs.
+            required = {"img_name", "white_selected", "f_R", "f_G", "f_B"}
+            if WRITE_JPG:
+                required.add("high_val")
+            missing = required - set(factors.columns)
+            if missing:
+                raise SystemExit(f"factors.csv has no column {sorted(missing)}. high_val comes from compute_gw_factors.py.")
+            img_paths = [dng_dir / name for name in factors["img_name"]]
+            high_vals = factors["high_val"] if "high_val" in factors.columns else [None] * len(factors)
 
-    if WRITE_TIFF:
-        (site_dir / "TIFF").mkdir(exist_ok = True)
-    if WRITE_JPG:
-        (site_dir / "JPG").mkdir(exist_ok = True)
+            if WRITE_TIFF:
+                (date_dir / "TIFF").mkdir(exist_ok = True)
+            if WRITE_JPG:
+                (date_dir / "JPG").mkdir(exist_ok = True)
 
-    # "spawn": rawpy's LibRaw uses OpenMP, which can deadlock in workers created by "fork".
-    with ProcessPoolExecutor(WORKERS, mp_context = multiprocessing.get_context("spawn")) as pool:
-        results = pool.map(process_photo, img_paths, factors["white_selected"], high_vals,
-                           factors["f_R"], factors["f_G"], factors["f_B"])
-        # Going through the results waits for each photo (one step of the bar) and raises any error from a worker.
-        for _ in tqdm(results, total = len(img_paths), desc = f"Processing photos in {dng_dir.name}"):
-            pass
+            # "spawn": rawpy's LibRaw uses OpenMP, which can deadlock in workers created by "fork".
+            with ProcessPoolExecutor(WORKERS, mp_context = multiprocessing.get_context("spawn")) as pool:
+                results = pool.map(process_photo, img_paths, factors["white_selected"], high_vals,
+                                factors["f_R"], factors["f_G"], factors["f_B"])
+                # Going through the results waits for each photo (one step of the bar) and raises any error from a worker.
+                for _ in tqdm(results, total = len(img_paths), desc = f"Processing {date_transect.name}"):
+                    pass

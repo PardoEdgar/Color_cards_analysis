@@ -1,4 +1,4 @@
-¿import multiprocessing
+import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from tkinter import Tk, filedialog
@@ -159,31 +159,33 @@ def process_raw_image_metadata(img_path):
 if __name__ == "__main__":
     # Choose the DNG folder, for example /photos_site1/DNG. The CSV goes to /photos_site1/factors.csv.
     Tk().withdraw()
-    dng_dir = filedialog.askdirectory(initialdir = WORKING_DIR, title = "Choose the DNG folder")
-    if not dng_dir:
-        raise SystemExit("No folder chosen.")
-    dng_dir = Path(dng_dir)
+    Photos_dir = Path(filedialog.askdirectory(initialdir = WORKING_DIR, title = "Choose the Phots folder"))
+    for date in (p for p in Photos_dir.iterdir() if p.is_dir()):
+        for date_transect in (p for p in date.iterdir() if p.is_dir()):
+            dng_dir = date_transect / "DNG"
+            if not dng_dir.is_dir():
+                raise SystemExit("No folder with DNG found.")
 
-    # factors.csv may already hold white_selected and your other columns, so it is never overwritten.
-    csv_path = dng_dir.parent / "factors.csv"
-    if csv_path.exists():
-        raise SystemExit(f"{csv_path} already exists. Move or rename it to compute the factors again.")
+            # factors.csv may already hold white_selected and your other columns, so it is never overwritten.
+            csv_path = dng_dir.parent / "factors.csv"
+            if csv_path.exists():
+                raise SystemExit(f"{csv_path} already exists. Move or rename it to compute the factors again.")
 
-    img_paths = sorted(p for p in dng_dir.iterdir() if p.suffix.lower() == ".dng")
-    if not img_paths:
-        raise SystemExit(f"No DNG files in {dng_dir}.")
+            img_paths = sorted(p for p in dng_dir.iterdir() if p.suffix.lower() == ".dng")
+            if not img_paths:
+                raise SystemExit(f"No DNG files in {dng_dir}.")
 
-    # "spawn": rawpy's LibRaw uses OpenMP, which can deadlock in workers created by "fork".
-    # pool.map returns the rows in the order of img_paths, so the CSV stays sorted by name.
-    with ProcessPoolExecutor(WORKERS, mp_context = multiprocessing.get_context("spawn")) as pool:
-        results = pool.map(process_raw_image_metadata, img_paths)
-        rows = list(tqdm(results, total = len(img_paths), desc = f"Computing factors in {dng_dir.name}"))
+            # "spawn": rawpy's LibRaw uses OpenMP, which can deadlock in workers created by "fork".
+            # pool.map returns the rows in the order of img_paths, so the CSV stays sorted by name.
+            with ProcessPoolExecutor(WORKERS, mp_context = multiprocessing.get_context("spawn")) as pool:
+                results = pool.map(process_raw_image_metadata, img_paths)
+                rows = list(tqdm(results, total = len(img_paths), desc = f"Computing factors in {date_transect.name}"))
 
-    factors = pd.DataFrame(rows)
-    factors.to_csv(csv_path, index = False)
+            factors = pd.DataFrame(rows)
+            factors.to_csv(csv_path, index = False)
 
-    print(factors)
-    print(factors["image_type"].value_counts())
-    print(factors["white_ref"].value_counts())
-    print(f"Saved {csv_path}. Add the white_selected column before running process_raw_image.py.")
-    print("rawpy user_wb: use f_R, f_G, f_B. The *_cam columns are for comparing sRAW with full RAW only.")
+            print(factors)
+            print(factors["image_type"].value_counts())
+            print(factors["white_ref"].value_counts())
+            print(f"Saved {csv_path}. Add the white_selected column before running process_raw_image.py.")
+            print("rawpy user_wb: use f_R, f_G, f_B. The *_cam columns are for comparing sRAW with full RAW only.")
