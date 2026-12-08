@@ -26,11 +26,16 @@ def extract_images_name():
         for camera in chunk.cameras:
             camera_meta = camera.photo.imageMeta()
             time_str = camera_meta["Exif/DateTimeOriginal"]
-            camera_time = datetime.strptime(time_str, "%Y:%m:%d %H:%M:%S")
-            if time_str:
-                camera_times.append(datetime.strptime(time_str, "%Y:%m:%d %H:%M:%S"))
+            if time_str is None:
+                print(f"No date in EXIF for {camera.photo.path}")
+                continue
+            camera_times.append(datetime.strptime(time_str, "%Y:%m:%d %H:%M:%S"))
+    
+        if not camera_times:
+            print(f"No EXIF dates in chunk {chunk.label}, skipped")
+            continue
         first_photo_time = min(camera_times)
-       
+
         grey_patches = ["G0","G1","G2","G3","G4","G5"]
         cards = {}
         for m in chunk.markers:
@@ -75,7 +80,7 @@ def extract_images_name():
                                     }
                                 )
 
-    return pd.DataFrame(Photos_names), site_name, Transect, Month, Year
+    return pd.DataFrame(Photos_names), site_name, Transect
 
 
 def pixel_extraction(Photos_names):
@@ -83,7 +88,7 @@ def pixel_extraction(Photos_names):
     for _, row in Photos_names.iterrows():
         path = Path(row["cam_path"])
         #TIFF_rgbFC or TIFF
-        path = path.parent.parent / Path("TIFF") / f"{path.stem}.tif"
+        path = path.parent.parent / Path("TIFF_rgbFC") / f"{path.stem}.tif"
         Grey_world_img = tifffile.imread(str(path))
         arr = np.array(Grey_world_img)
         Height, Width = arr.shape[:2]
@@ -124,12 +129,12 @@ def make_key(df):
 
 
 def main():
-    Photos_names, site_name, Transect, Month, Year = extract_images_name()
-     output_directory = Metashape.app.getExistingDirectory(
+    Photos_names, site_name, Transect = extract_images_name()
+    output_directory = Metashape.app.getExistingDirectory(
         "Select the output directory:", "C:/"
     )
     output_path_photo_name = os.path.join(
-        output_directory, f"RGB_pixels_{site_name}_{Transect}_TIFF.csv"
+        output_directory, f"RGB_pixels_{site_name}_{Transect}_TIFF_rgbFC.csv"
     )
     exists = os.path.exists(output_path_photo_name)
     if exists:

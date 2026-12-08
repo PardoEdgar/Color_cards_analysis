@@ -27,7 +27,7 @@ csv_RGB_pixels_color_cards <- csv_RGB_pixels_color_cards |>  mutate(across(c(R,G
 
 dates <- csv_RGB_pixels_color_cards |>  distinct(Month, Year) |> mutate(date =paste(Month, Year)) |>  pull(date)
 dates
-#Change data to extract correction factors
+
 month <- "August"
 year <- 2022
 data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
@@ -71,7 +71,7 @@ res <- list()
 name_1 <- paste("data", month, year, sep = "_")
 assign(name_1, bind_rows(res))
 
-#August_202
+#March _2023
 month <- "March"
 year <- 2023
 data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
@@ -92,7 +92,7 @@ name_2 <- paste("data", month, year, sep = "_")
 
 assign(name_2, bind_rows(res))
 
-#####August_2024
+#####August_2023
 month <- "August"
 year <- 2023
 data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
@@ -112,7 +112,7 @@ for (ch in (c("R","G","B"))) {
 name_3 <- paste("data", month, year, sep = "_")
 assign(name_3, bind_rows(res))
 
-#####August_2024
+#####September
 month <- "September"
 year <- 2023
 data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
@@ -132,9 +132,9 @@ for (ch in (c("R","G","B"))) {
 name_4 <- paste("data", month, year, sep = "_")
 assign(name_4, bind_rows(res))
 
-#####August_2024
-month <- "January"
-year <- 2024
+#####October
+month <- "October"
+year <- 2023
 data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
 
 res <- list()
@@ -152,8 +152,70 @@ for (ch in (c("R","G","B"))) {
 name_5 <- paste("data", month, year, sep = "_")
 assign(name_5, bind_rows(res))
 
-data <- bind_rows(get(name_1), get(name_2),get(name_3),get(name_4),get(name_5))
 
+#####November
+month <- "November"
+year <- 2023
+data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
+
+res <- list()
+
+for (ch in (c("R","G","B"))) {
+  Formula <- as.formula(paste0("log(",ch,") ~ Grey_patch +  (1 | Card_ID/Grey_patch)"))
+  model <- glmmTMB(Formula,data= data, family = gaussian())
+  predict <- predict(model, newdata = data.frame(Grey_patch = c("G1", "G2", "G3", "G4")), re.form = ~0, se.fit=TRUE)
+  
+  res[[paste0("data",ch, sep="_")]] <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
+    mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
+    mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
+    mutate(Channel = ch , date = paste(month, year, sep ="_"))
+} 
+name_6 <- paste("data", month, year, sep = "_")
+assign(name_6, bind_rows(res))
+
+#####January
+month <- "January"
+year <- 2024
+data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
+
+res <- list()
+
+for (ch in (c("R","G","B"))) {
+  Formula <- as.formula(paste0("log(",ch,") ~ Grey_patch +  (1 | Card_ID/Grey_patch)"))
+  model <- glmmTMB(Formula,data= data, family = gaussian())
+  predict <- predict(model, newdata = data.frame(Grey_patch = c("G1", "G2", "G3", "G4")), re.form = ~0, se.fit=TRUE)
+  
+  res[[paste0("data",ch, sep="_")]] <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
+    mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
+    mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
+    mutate(Channel = ch , date = paste(month, year, sep ="_"))
+} 
+name_7 <- paste("data", month, year, sep = "_")
+assign(name_7, bind_rows(res))
+
+
+#####March 2024
+month <- "March 2024"
+year <- 2024
+data <- csv_RGB_pixels_color_cards |> dplyr::filter(Month == month) |> dplyr::filter(Year == year)
+
+res <- list()
+
+for (ch in (c("R","G","B"))) {
+  Formula <- as.formula(paste0("log(",ch,") ~ Grey_patch +  (1 | Card_ID/Grey_patch)"))
+  model <- glmmTMB(Formula,data= data, family = gaussian())
+  predict <- predict(model, newdata = data.frame(Grey_patch = c("G1", "G2", "G3", "G4")), re.form = ~0, se.fit=TRUE)
+  
+  res[[paste0("data",ch, sep="_")]] <- data.frame(pred_n = predict$fit, SE =predict$se.fit) |> 
+    mutate(pred = exp(pred_n), CImin = exp(pred_n - 1.96* SE), CImax=exp(pred_n + 1.96* SE )) |> 
+    mutate(pred_div = pred/pred[1], Grey_patch = c("G1", "G2", "G3", "G4")) |>  
+    mutate(Channel = ch , date = paste(month, year, sep ="_"))
+} 
+name_8 <- paste("data", month, year, sep = "_")
+assign(name_8, bind_rows(res))
+
+
+data <- bind_rows(get(name_1), get(name_2),get(name_3),get(name_4),get(name_5),get(name_6),get(name_7),get(name_8))
 
 
 background <- data.frame(Channel = factor(c("R", "G", "B"), levels = c("R", "G", "B")))
