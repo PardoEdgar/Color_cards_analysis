@@ -169,7 +169,8 @@ if __name__ == "__main__":
             # factors.csv may already hold white_selected and your other columns, so it is never overwritten.
             csv_path = dng_dir.parent / "factors.csv"
             if csv_path.exists():
-                raise SystemExit(f"{csv_path} already exists. Move or rename it to compute the factors again.")
+                print(f"{csv_path}, already exists")
+                continue
 
             img_paths = sorted(p for p in dng_dir.iterdir() if p.suffix.lower() == ".dng")
             if not img_paths:

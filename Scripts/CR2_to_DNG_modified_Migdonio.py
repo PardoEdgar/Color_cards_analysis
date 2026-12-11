@@ -17,9 +17,9 @@ from tqdm import tqdm
 DNG_CONVERTER_PATH = (
     r"F:\segmentationDataset\paralelizar_bayer\Adobe\Adobe DNG Converter\Adobe DNG Converter.exe"
 )
-INITIAL_DIR1 = "E:/Photos/RRR_project"
+INITIAL_DIR1 = r"E:\MogoMogo_2023to2024\Photos"
 INITIAL_DIR2 = "E:/"
-SECTION_NAMES = ["0to25", "25to50"]
+SECTION_SUFFIXES = ("0to25", "25to50")
 
 # How many times each CR2 is tried in total: 1 = no retry, 3 = the first try and up to 2 retries.
 MAX_ATTEMPTS = 3
@@ -133,28 +133,29 @@ def convert_batch(executor, CR2_paths, output_dir: Path, description: str):
 
     return failed
 
-
-def convert_directory_CR2_to_DNG(input_dir: Path, output_dir: Path, max_workers=12):
+def convert_directory_CR2_to_DNG(input_dir: Path, output_dir: Path, max_workers=20):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Only select CR2 files. This should've been quality checked at some point.
-    CR2_paths = [
+    all_CR2 = [
         photo_path
         for photo_path in input_dir.iterdir()
-        if photo_path.suffix.lower() == ".cr2"
-    ]
-
-    if len(CR2_paths) == 0:
+        if photo_path.suffix.lower() == ".cr2"]
+    
+    if len(all_CR2) == 0:
         raise NoPhotoFiles(f"No CR2 files found in {input_dir}")
+    
+    CR2_paths = []
+    for p in all_CR2:
+        dng = output_dir / f"{p.stem}.dng"
+        if is_DNG_file(dng):
+            continue
+        dng.unlink(missing_ok=True)
+        CR2_paths.append(p)
 
-    # The converter never overwrites: if 233A0364.dng exists, it writes 233A0364_1.dng next to it.
-    # An old DNG would also make a failed conversion look like a success. So the output folder must have no DNGs.
-    old_DNGs = [path for path in output_dir.iterdir() if path.suffix.lower() == ".dng"]
-    if len(old_DNGs) > 0:
-        raise OutputNotEmpty(
-            f"{output_dir} already has {len(old_DNGs)} DNG files. Move them to convert again."
-        )
-
+    print(f"{input_dir}: {len(all_CR2) - len(CR2_paths)} already converted, {len(CR2_paths)} to convert")
+    if not CR2_paths:
+        return
     max_workers = max(1, min(os.cpu_count() - 2, max_workers))
 
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
@@ -202,37 +203,40 @@ if __name__ == "__main__":
         choose_directory("Select folder with CR2 images to convert", INITIAL_DIR1)
     )
 
-    for section in SECTION_NAMES:
-        input_dir = main_dir / "CR2"
-        main_output_dir = main_dir / "DNG"
-        if not input_dir.exists():
-            raise NamingConventionError(
-                f"Directory {input_dir} should exist. Naming convention violated."
-            )
-        elif any(
-            photo_path.suffix.lower() != ".cr2" for photo_path in input_dir.iterdir()
-        ):
-            raise FileOrganizationError(
-                f"Directory {input_dir} should only contain CR2 files. File organization violated."
-            )
+    for date in filter(Path.is_dir, main_dir.iterdir()):
+       for section in filter(Path.is_dir, date.iterdir()):
+            if not section.name.endswith(SECTION_SUFFIXES):
+                continue
+            input_dir = section / "CR2"
+            main_output_dir = section / "DNG"
+            if not input_dir.exists():
+                raise NamingConventionError(
+                    f"Directory {input_dir} should exist. Naming convention violated."
+                )
+            elif any(
+                photo_path.suffix.lower() != ".cr2" for photo_path in input_dir.iterdir()
+            ):
+                raise FileOrganizationError(
+                    f"Directory {input_dir} should only contain CR2 files. File organization violated."
+                )
 
-        # By convention, there should be a Photos subdirectory somewhere in the input directory.
-        if "CR2" not in input_dir.parts:
-            raise NamingConventionError(
-                "Naming convention error. Photos should be within a Photos subdirectory and a CR2 directory."
-            )
+            # By convention, there should be a Photos subdirectory somewhere in the input directory.
+            if "CR2" not in input_dir.parts:
+                raise NamingConventionError(
+                    "Naming convention error. Photos should be within a Photos subdirectory and a CR2 directory."
+                )
 
-        output_dir = main_output_dir
-        output_dir.mkdir(parents=True, exist_ok=True)
+            output_dir = main_output_dir
+            output_dir.mkdir(parents=True, exist_ok=True)
 
-        # Main function calls.
-        convert_directory_CR2_to_DNG(input_dir, output_dir)
+            # Main function calls.
+            convert_directory_CR2_to_DNG(input_dir, output_dir)
 
-        # Checking number of files.
-        input_files = [photo_path for photo_path in input_dir.iterdir()]
-        output_files = [photo_path for photo_path in output_dir.iterdir()]
+            # Checking number of files.
+            input_files = [photo_path for photo_path in input_dir.iterdir()]
+            output_files = [photo_path for photo_path in output_dir.iterdir()]
 
-        if len(input_files) != len(output_files):
-            raise DNGMismatchError(
-                f"The number of CR2 files is {len(input_files)} and the number of DNG files is {len(output_files)}. There is a size mismatch."
-            )
+            if len(input_files) != len(output_files):
+                raise DNGMismatchError(
+                    f"The number of CR2 files is {len(input_files)} and the number of DNG files is {len(output_files)}. There is a size mismatch."
+                )
