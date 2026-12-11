@@ -111,7 +111,11 @@ if __name__ == "__main__":
             dng_dir = date_transect / "DNG"
             if not dng_dir.is_dir():
                 raise SystemExit("No folder with DNG found.")
+            
             date_dir = date_transect
+            output = date_dir / "TIFF"
+            if  output.exists():
+                continue
 
             # Check exiftool before processing anything.
             try:
