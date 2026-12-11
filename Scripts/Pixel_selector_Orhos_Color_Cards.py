@@ -87,8 +87,8 @@ def pixel_extraction(Photos_names):
     New_pixels = []
     for _, row in Photos_names.iterrows():
         path = Path(row["cam_path"])
-        #TIFF_rgbFC or TIFF
-        path = path.parent.parent / Path("TIFF_rgbFC") / f"{path.stem}.tif"
+        #TIFF_rgbFC or TIFF or TIFF_site_rgbFC
+        path = path.parent.parent / Path("TIFF_site_rgbFC") / f"{path.stem}.tif"
         Grey_world_img = tifffile.imread(str(path))
         arr = np.array(Grey_world_img)
         Height, Width = arr.shape[:2]
@@ -134,7 +134,7 @@ def main():
         "Select the output directory:", "C:/"
     )
     output_path_photo_name = os.path.join(
-        output_directory, f"RGB_pixels_{site_name}_{Transect}_TIFF_rgbFC.csv"
+        output_directory, f"RGB_pixels_{site_name}_{Transect}TIFF_site_rgbFC.csv"
     )
     exists = os.path.exists(output_path_photo_name)
     if exists:
